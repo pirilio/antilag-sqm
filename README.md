@@ -20,7 +20,7 @@ Models listed as supporting SQM in the [GL.iNet documentation](https://docs.gl-i
 
 | Model | Name | Tested with Anti-Lag |
 |---|---|---|
-| GL-MT3000 | Beryl AX | Enable/disable worked in an earlier version (repeater mode) |
+| GL-MT3000 | Beryl AX | Yes, January 2027, repeater mode (user check, not every function on record) |
 | GL-BE14000 | Flint 4 | Not verified |
 | GL-MT6000 | Flint 2 | No |
 | GL-BE9300 | Flint 3 | No |
