@@ -1,3 +1,5 @@
+![AntiLag](docs/banner.png)
+
 # Anti-Lag: SQM control for GL.iNet routers
 
 A small Windows app (HTA) to switch SQM (Smart Queue Management) on and off and change its settings on GL.iNet routers over SSH.
