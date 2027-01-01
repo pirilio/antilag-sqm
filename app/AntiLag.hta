@@ -39,12 +39,14 @@ html,body,#log{scrollbar-face-color:#00f0ff;scrollbar-track-color:#0b0e17;scroll
 #bTest:hover{background:#00f0ff;color:#000}
 #bApp{width:49%;color:#ffe600;border-color:#ffe600;padding:7px 0;margin-top:9px}
 #bApp:hover{background:#ffe600;color:#000}
+#lingua{position:absolute;right:88px;top:6px;background:#000;color:#00f0ff;border:1px solid #1f4b5c;font-size:11px}
 </style>
 </head>
 <body>
 <div id="tutto">
 <div id="barra" onmousedown="prendi()" onmousemove="trascina()" onmouseup="lascia()">
 <svg width="18" height="18" viewBox="0 0 100 100"><polygon points="50,4 96,50 50,96 4,50" fill="#0b0e17" stroke="#00f0ff" stroke-width="7"/><polygon points="58,17 29,56 47,56 41,84 71,42 53,42" fill="#39ff14"/></svg>ANTI-LAG SQM
+<select id="lingua" onmousedown="event.cancelBubble=true" onchange="cambiaLingua()"><option value="it">IT</option><option value="en">EN</option><option value="es">ES</option><option value="fr">FR</option><option value="de">DE</option></select>
 <span class="win" style="right:40px" onmousedown="event.cancelBubble=true" onclick="riduci.Click()">&ndash;</span>
 <span class="win" id="chiudi" style="right:0" onmousedown="event.cancelBubble=true" onclick="window.close()">&times;</span>
 </div>
@@ -63,7 +65,7 @@ html,body,#log{scrollbar-face-color:#00f0ff;scrollbar-track-color:#0b0e17;scroll
 <div id="imp">
   Down <input id="iDown" type="text" maxlength="5">&nbsp; Up <input id="iUp" type="text" maxlength="5"> Mbps&nbsp;
   <select id="iCoda"><option value="cake">cake</option><option value="fq_codel">fq_codel</option></select>
-  <div style="margin-top:7px"><input id="iAuto" type="checkbox" style="width:auto;vertical-align:middle"> Cake Autorate (solo cake, per linee variabili)</div>
+  <div style="margin-top:7px"><input id="iAuto" type="checkbox" style="width:auto;vertical-align:middle"> <span id="autoLbl">Cake Autorate</span></div>
   <button id="bApp" onclick="applica()">APPLICA</button><button id="bTest" onclick="speedTest()">SPEED TEST</button>
 </div>
 <div id="log"></div>
@@ -134,6 +136,223 @@ function scegli(id) {
   azione("stato");
 }
 
+var TESTI = {
+ "it": {
+  "bOn": "ATTIVA",
+  "bOff": "DISATTIVA",
+  "bSt": "Aggiorna stato",
+  "bKey": "Configura accesso",
+  "bApp": "APPLICA",
+  "autoLbl": "Cake Autorate (solo cake, per linee variabili)",
+  "on": "SCUDO ATTIVO",
+  "off": "SCUDO SPENTO",
+  "err": "Errore",
+  "wait": "Attendi...",
+  "noSshT": "SSH mancante",
+  "noSsh": "Installa il Client OpenSSH di Windows",
+  "connect": "connessione SSH a {0} ({1})",
+  "noReply": "nessuna risposta dal router",
+  "press": "premi Configura accesso",
+  "link": "link stabilito - interfaccia {0}",
+  "model": "modello {0} - firmware {1}",
+  "autoNA": "Cake Autorate non disponibile su questo firmware",
+  "autoRun": "Cake Autorate in funzione: la banda varia da sola",
+  "shOn": "shaping attivo",
+  "shOff": "shaping spento",
+  "onlyInt": "Down e Up: solo numeri interi in Mbps",
+  "needCake": "Autorate richiede la coda cake",
+  "stWait": "circa 30-40 secondi: non scaricare altro",
+  "stFail": "test non riuscito (rete o server non raggiungibile)",
+  "ping": "ping ms: riposo {0} | in download {1} | in upload {2}",
+  "filled": "campi compilati al 90%: premi APPLICA per salvarli",
+  "needOff": "per calcolare i limiti rifai il test con SQM spento",
+  "keyCfg": "configurazione chiave SSH (vedi finestra nera)",
+  "keyPwd": "Inserisci la password del pannello di {0}",
+  "done": "FATTO",
+  "E_FW": "firmware non compatibile: serve 4.9 o successivo",
+  "E_NOSQM": "firmware senza SQM nel pannello",
+  "E_NOQUEUE": "coda SQM non trovata: attiva SQM una volta dal pannello",
+  "E_AUTO": "Autorate: attivalo una prima volta dal pannello"
+ },
+ "en": {
+  "bOn": "ENABLE",
+  "bOff": "DISABLE",
+  "bSt": "Refresh status",
+  "bKey": "Set up access",
+  "bApp": "APPLY",
+  "autoLbl": "Cake Autorate (cake only, for variable links)",
+  "on": "SHIELD ON",
+  "off": "SHIELD OFF",
+  "err": "Error",
+  "wait": "Please wait...",
+  "noSshT": "SSH missing",
+  "noSsh": "Install the Windows OpenSSH Client",
+  "connect": "SSH connection to {0} ({1})",
+  "noReply": "no reply from the router",
+  "press": "press Set up access",
+  "link": "link up - interface {0}",
+  "model": "model {0} - firmware {1}",
+  "autoNA": "Cake Autorate not available on this firmware",
+  "autoRun": "Cake Autorate running: bandwidth changes on its own",
+  "shOn": "shaping on",
+  "shOff": "shaping off",
+  "onlyInt": "Down and Up: whole numbers in Mbps only",
+  "needCake": "Autorate needs the cake queue",
+  "stWait": "about 30-40 seconds: do not download anything",
+  "stFail": "test failed (network or server unreachable)",
+  "ping": "ping ms: idle {0} | download {1} | upload {2}",
+  "filled": "fields filled at 90%: press APPLY to save",
+  "needOff": "to get limits, repeat the test with SQM off",
+  "keyCfg": "SSH key setup (see the black window)",
+  "keyPwd": "Type the admin panel password of {0}",
+  "done": "DONE",
+  "E_FW": "firmware not supported: 4.9 or later required",
+  "E_NOSQM": "firmware has no SQM in the admin panel",
+  "E_NOQUEUE": "SQM queue not found: enable SQM once from the panel",
+  "E_AUTO": "Autorate: enable it once from the panel"
+ },
+ "es": {
+  "bOn": "ACTIVAR",
+  "bOff": "DESACTIVAR",
+  "bSt": "Actualizar",
+  "bKey": "Configurar acceso",
+  "bApp": "APLICAR",
+  "autoLbl": "Cake Autorate (solo cake, l\u00edneas variables)",
+  "on": "ESCUDO ACTIVO",
+  "off": "ESCUDO APAGADO",
+  "err": "Error",
+  "wait": "Espera...",
+  "noSshT": "Falta SSH",
+  "noSsh": "Instala el cliente OpenSSH de Windows",
+  "connect": "conexi\u00f3n SSH a {0} ({1})",
+  "noReply": "el router no responde",
+  "press": "pulsa Configurar acceso",
+  "link": "enlace establecido - interfaz {0}",
+  "model": "modelo {0} - firmware {1}",
+  "autoNA": "Cake Autorate no disponible en este firmware",
+  "autoRun": "Cake Autorate activo: el ancho de banda var\u00eda solo",
+  "shOn": "shaping activo",
+  "shOff": "shaping apagado",
+  "onlyInt": "Down y Up: solo n\u00fameros enteros en Mbps",
+  "needCake": "Autorate requiere la cola cake",
+  "stWait": "unos 30-40 segundos: no descargues nada",
+  "stFail": "prueba fallida (red o servidor inaccesible)",
+  "ping": "ping ms: reposo {0} | descarga {1} | subida {2}",
+  "filled": "campos rellenados al 90%: pulsa APLICAR",
+  "needOff": "para calcular l\u00edmites repite con SQM apagado",
+  "keyCfg": "configurando clave SSH (ver ventana negra)",
+  "keyPwd": "Escribe la clave del panel de {0}",
+  "done": "HECHO",
+  "E_FW": "firmware no compatible: se requiere 4.9 o superior",
+  "E_NOSQM": "el firmware no tiene SQM en el panel",
+  "E_NOQUEUE": "cola SQM no encontrada: activa SQM una vez en el panel",
+  "E_AUTO": "Autorate: act\u00edvalo una vez en el panel"
+ },
+ "fr": {
+  "bOn": "ACTIVER",
+  "bOff": "D\u00c9SACTIVER",
+  "bSt": "Actualiser",
+  "bKey": "Configurer l'acc\u00e8s",
+  "bApp": "APPLIQUER",
+  "autoLbl": "Cake Autorate (cake seulement, lignes variables)",
+  "on": "BOUCLIER ACTIF",
+  "off": "BOUCLIER INACTIF",
+  "err": "Erreur",
+  "wait": "Patientez...",
+  "noSshT": "SSH absent",
+  "noSsh": "Installez le client OpenSSH de Windows",
+  "connect": "connexion SSH \u00e0 {0} ({1})",
+  "noReply": "aucune r\u00e9ponse du routeur",
+  "press": "appuyez sur Configurer l'acc\u00e8s",
+  "link": "liaison \u00e9tablie - interface {0}",
+  "model": "mod\u00e8le {0} - firmware {1}",
+  "autoNA": "Cake Autorate indisponible sur ce firmware",
+  "autoRun": "Cake Autorate actif : le d\u00e9bit varie tout seul",
+  "shOn": "shaping actif",
+  "shOff": "shaping inactif",
+  "onlyInt": "Down et Up : nombres entiers en Mbps",
+  "needCake": "Autorate n\u00e9cessite la file cake",
+  "stWait": "environ 30-40 secondes : ne t\u00e9l\u00e9chargez rien",
+  "stFail": "test \u00e9chou\u00e9 (r\u00e9seau ou serveur inaccessible)",
+  "ping": "ping ms : repos {0} | descente {1} | mont\u00e9e {2}",
+  "filled": "champs remplis \u00e0 90 % : appuyez sur APPLIQUER",
+  "needOff": "pour calculer les limites, refaites le test sans SQM",
+  "keyCfg": "configuration de la cl\u00e9 SSH (voir fen\u00eatre noire)",
+  "keyPwd": "Tapez le mot de passe admin de {0}",
+  "done": "TERMINE",
+  "E_FW": "firmware non compatible : 4.9 minimum",
+  "E_NOSQM": "pas de SQM dans le panneau du firmware",
+  "E_NOQUEUE": "file SQM introuvable : activez SQM une fois dans le panneau",
+  "E_AUTO": "Autorate : activez-le une fois dans le panneau"
+ },
+ "de": {
+  "bOn": "EINSCHALTEN",
+  "bOff": "AUSSCHALTEN",
+  "bSt": "Status neu laden",
+  "bKey": "Zugang einrichten",
+  "bApp": "ANWENDEN",
+  "autoLbl": "Cake Autorate (nur cake, schwankende Leitungen)",
+  "on": "SCHILD AKTIV",
+  "off": "SCHILD AUS",
+  "err": "Fehler",
+  "wait": "Bitte warten...",
+  "noSshT": "SSH fehlt",
+  "noSsh": "Windows-OpenSSH-Client installieren",
+  "connect": "SSH-Verbindung zu {0} ({1})",
+  "noReply": "keine Antwort vom Router",
+  "press": "auf Zugang einrichten klicken",
+  "link": "Verbindung steht - Schnittstelle {0}",
+  "model": "Modell {0} - Firmware {1}",
+  "autoNA": "Cake Autorate in dieser Firmware nicht verf\u00fcgbar",
+  "autoRun": "Cake Autorate l\u00e4uft: Bandbreite \u00e4ndert sich selbst",
+  "shOn": "Shaping aktiv",
+  "shOff": "Shaping aus",
+  "onlyInt": "Down und Up: nur ganze Zahlen in Mbps",
+  "needCake": "Autorate braucht die Queue cake",
+  "stWait": "etwa 30-40 Sekunden: nichts anderes laden",
+  "stFail": "Test fehlgeschlagen (Netz oder Server nicht erreichbar)",
+  "ping": "Ping ms: Ruhe {0} | Download {1} | Upload {2}",
+  "filled": "Felder mit 90% gef\u00fcllt: ANWENDEN klicken",
+  "needOff": "f\u00fcr Grenzwerte den Test ohne SQM wiederholen",
+  "keyCfg": "SSH-Schl\u00fcssel wird eingerichtet (schwarzes Fenster)",
+  "keyPwd": "Admin-Passwort von {0} eingeben",
+  "done": "FERTIG",
+  "E_FW": "Firmware nicht unterst\u00fctzt: ab 4.9 n\u00f6tig",
+  "E_NOSQM": "Firmware ohne SQM im Adminpanel",
+  "E_NOQUEUE": "SQM-Queue fehlt: SQM einmal im Panel einschalten",
+  "E_AUTO": "Autorate: einmal im Panel einschalten"
+ }
+};
+var lingua = "en";
+
+function tr(k) {
+  var v = TESTI[lingua][k];
+  for (var i = 1; i < arguments.length; i++) v = v.replace("{" + (i - 1) + "}", arguments[i]);
+  return v;
+}
+
+function traduci() {
+  var ids = ["bOn", "bOff", "bSt", "bKey", "bApp", "autoLbl"];
+  for (var i = 0; i < ids.length; i++) el(ids[i]).innerText = tr(ids[i]);
+}
+
+var fLingua = sh.ExpandEnvironmentStrings("%APPDATA%") + "\\antilag_lang.txt";
+
+function caricaLingua() {
+  var l = String((window.navigator && window.navigator.userLanguage) || "en").substr(0, 2).toLowerCase();
+  if (fso.FileExists(fLingua)) { var f = fso.OpenTextFile(fLingua, 1); if (!f.AtEndOfStream) l = f.ReadAll().substr(0, 2); f.Close(); }
+  lingua = TESTI[l] ? l : "en";
+  el("lingua").value = lingua;
+  traduci();
+}
+
+function cambiaLingua() {
+  lingua = el("lingua").value;
+  var f = fso.CreateTextFile(fLingua, true); f.Write(lingua); f.Close();
+  traduci();
+  if (!el("bSt").disabled) azione("stato");
+}
+
 function trovaSsh(nome) {
   var root = sh.ExpandEnvironmentStrings("%SystemRoot%");
   var p = [root + "\\Sysnative\\OpenSSH\\", root + "\\System32\\OpenSSH\\"];
@@ -176,8 +395,8 @@ function autoRighe(verso, kbps) {
 var TROVA = [
   "F=$(cat /etc/glversion 2>/dev/null); echo \"F=$F\"",
   "M1=${F%%.*}; M2=${F#*.}; M2=${M2%%.*}",
-  "case \"$M1$M2\" in ''|*[!0-9]*) ;; *) [ $M1 -lt 4 ] || { [ $M1 -eq 4 ] && [ $M2 -lt 9 ]; } && { echo \"Firmware $F non compatibile: serve 4.9 o successivo\"; exit 1; } ;; esac",
-  "uci -q get sqm.@service[0] >/dev/null || { echo 'Firmware senza SQM nel pannello (serve 4.9 o successivo)'; exit 1; }",
+  "case \"$M1$M2\" in ''|*[!0-9]*) ;; *) [ $M1 -lt 4 ] || { [ $M1 -eq 4 ] && [ $M2 -lt 9 ]; } && { echo E=FW; exit 1; } ;; esac",
+  "uci -q get sqm.@service[0] >/dev/null || { echo E=NOSQM; exit 1; }",
   "W=$(ip -4 route show default 2>/dev/null | sed -n 's/.* dev \\([^ ]*\\).*/\\1/p' | head -n 1)",
   "Q=; B=; L=; N=0",
   "for x in $(uci -q show sqm | sed -n 's/^sqm[.]\\([^.=]*\\)=queue$/\\1/p'); do",
@@ -188,7 +407,7 @@ var TROVA = [
   "done",
   "[ -n \"$Q\" ] || Q=$B",
   "[ -n \"$Q\" ] || { [ $N = 1 ] && Q=$L; }",
-  "[ -n \"$Q\" ] || { echo 'Coda SQM non trovata: attiva SQM una volta dal pannello'; exit 1; }",
+  "[ -n \"$Q\" ] || { echo E=NOQUEUE; exit 1; }",
   "I=$(uci -q get sqm.$Q.interface)"
 ].join("\n") + "\n";
 
@@ -211,7 +430,7 @@ function scriptRemoto(tipo, imp) {
          autoRighe("dl", d) + autoRighe("ul", u) +
          "uci set cake-autorate.$y.enabled=" + (imp.auto ? 1 : 0) + "\n" +
          "done; uci commit cake-autorate; [ " + (imp.auto ? 1 : 0) + " = 1 ] || /etc/init.d/cake-autorate stop >/dev/null 2>&1\n" +
-         (imp.auto ? "else echo 'Autorate: attivalo una prima volta dal pannello'\n" : "") +
+         (imp.auto ? "else echo E=AUTO\n" : "") +
          "fi\n" +
          "if [ \"$(uci -q get sqm.$Q.enabled)\" = 1 ]; then /etc/init.d/sqm stop >/dev/null 2>&1; /etc/init.d/sqm start >/dev/null 2>&1; [ -x /etc/init.d/cake-autorate ] && /etc/init.d/cake-autorate restart >/dev/null 2>&1; sleep 2; fi\n";
   }
@@ -235,9 +454,9 @@ function scriptRemoto(tipo, imp) {
 function applica() {
   var d = el("iDown").value, u = el("iUp").value;
   if (!/^[1-9]\d{0,4}$/.test(d) || !/^[1-9]\d{0,4}$/.test(u)) {
-    log("[ERR] Down e Up: solo numeri interi in Mbps"); return;
+    log("[ERR] " + tr("onlyInt")); return;
   }
-  if (el("iAuto").checked && el("iCoda").value != "cake") { log("[ERR] Autorate richiede la coda cake"); return; }
+  if (el("iAuto").checked && el("iCoda").value != "cake") { log("[ERR] " + tr("needCake")); return; }
   azione("set", { down: Number(d), up: Number(u), coda: el("iCoda").value, auto: el("iAuto").checked });
 }
 
@@ -252,7 +471,7 @@ function leggi(nome) {
 }
 
 function mediaPing(testo) {
-  var re = /(?:durata|time)[=<](\d+)\s*ms/gi, m, tot = 0, n = 0;
+  var re = /(?:durata|time|tiempo|temps|zeit)[=<](\d+)\s*ms/gi, m, tot = 0, n = 0;
   while ((m = re.exec(testo))) { tot += Number(m[1]); n++; }
   return n ? Math.round(tot / n) : null;
 }
@@ -295,7 +514,7 @@ function speedTest() {
 
   occupato(true);
   log("root@" + idRouter + ":~# speedtest");
-  log("[..] circa 30-40 secondi: non scaricare altro");
+  log("[..] " + tr("stWait"));
   sh.Run('cmd /c "' + tmp + 'st.bat"', 0, false);
   var giri = 0;
   var t = window.setInterval(function () {
@@ -306,28 +525,28 @@ function speedTest() {
     var d = banda(leggi("st_down.txt")), u = banda(leggi("st_up.txt"));
     var p0 = mediaPing(leggi("st_ping0.txt")), p1 = mediaPing(leggi("st_ping1.txt")), p2 = mediaPing(leggi("st_ping2.txt"));
     if (fso.FileExists(tmp + "st_dati.bin")) fso.DeleteFile(tmp + "st_dati.bin");
-    if (!d || !u) { log("[ERR] test non riuscito (rete o server non raggiungibile)"); return; }
+    if (!d || !u) { log("[ERR] " + tr("stFail")); return; }
     log("[OK] down " + d + " Mbps | up " + u + " Mbps");
-    log("[OK] ping ms: riposo " + p0 + " | in download " + p1 + " | in upload " + p2);
+    log("[OK] " + tr("ping", p0, p1, p2));
     if (shaping === false) {
       el("iDown").value = Math.round(d * 0.9);
       el("iUp").value = Math.round(u * 0.9);
-      log("[!!] campi compilati al 90%: premi APPLICA per salvarli");
-    } else log("[!!] per calcolare i limiti rifai il test con SQM spento");
+      log("[!!] " + tr("filled"));
+    } else log("[!!] " + tr("needOff"));
   }, 200);
 }
 
 function azione(tipo, imp) {
   var ssh = trovaSsh("ssh.exe");
-  if (!ssh) { mostra("#475569", "SSH mancante"); log("[ERR] Installa il Client OpenSSH di Windows"); return; }
+  if (!ssh) { mostra("#475569", tr("noSshT")); log("[ERR] " + tr("noSsh")); return; }
   var fIn = tmp + "sqm_in.sh", fOut = tmp + "sqm_out.txt", fOk = tmp + "sqm_ok.txt";
   if (fso.FileExists(fOk)) fso.DeleteFile(fOk);
   var f = fso.CreateTextFile(fIn, true); f.Write(scriptRemoto(tipo, imp)); f.Close();
   occupato(true);
   var nomi = { on: "sqm --enable", off: "sqm --disable", stato: "sqm --status", set: "sqm --config" };
   log("root@" + idRouter + ":~# " + nomi[tipo]);
-  log("[..] connessione SSH a " + R.nome + " (" + R.ip + ")");
-  mostra("#d98006", "Attendi...");
+  log("[..] " + tr("connect", R.nome, R.ip));
+  mostra("#d98006", tr("wait"));
   var c = '"' + ssh + '" -i "' + key + '" -o HostKeyAlias=' + idRouter + ' -o BatchMode=yes -o ConnectTimeout=5 ' + HOST +
           ' sh < "' + fIn + '" > "' + fOut + '" 2>&1 & echo x > "' + fOk + '"';
   sh.Run('cmd /s /c "' + c + '"', 0, false);
@@ -343,9 +562,10 @@ function azione(tipo, imp) {
     }
     var m = out.match(/R=([01]);(\d*);(\d*);([^;\s]*);([^;\s]*);?([01]?);?([01]?)/);
     if (!m) {
-      mostra("#475569", "Errore");
-      log("[ERR] " + (out || "nessuna risposta dal router"));
-      if (out.indexOf("Permission denied") >= 0 || out.indexOf("Host key verification failed") >= 0) log("[!!] premi Configura accesso");
+      mostra("#475569", tr("err"));
+      var e = out.match(/E=(\w+)/);
+      log("[ERR] " + (e && TESTI[lingua]["E_" + e[1]] ? tr("E_" + e[1]) : out || tr("noReply")));
+      if (out.indexOf("Permission denied") >= 0 || out.indexOf("Host key verification failed") >= 0) log("[!!] " + tr("press"));
       return;
     }
     var info = "Down " + Math.round(m[2] / 1000) + " / Up " + Math.round(m[3] / 1000) + " Mbps - " + m[4];
@@ -354,34 +574,37 @@ function azione(tipo, imp) {
     if (m[4] == "cake" || m[4] == "fq_codel") el("iCoda").value = m[4];
     el("iAuto").checked = m[7] == "1";
     var avvisi = out.split("\n");
-    for (var a = 0; a < avvisi.length; a++) if (avvisi[a].indexOf("Autorate:") == 0) log("[!!] " + avvisi[a]);
+    for (var a = 0; a < avvisi.length; a++) if (avvisi[a].indexOf("E=AUTO") == 0) log("[!!] " + tr("E_AUTO"));
     var mod = out.match(/M=([^\r\n]+)/);
     var fw = out.match(/F=([^\r\n]+)/);
-    if (mod) log("[OK] modello " + mod[1] + (fw ? " - firmware " + fw[1] : ""));
+    if (mod) log("[OK] " + tr("model", mod[1], fw ? fw[1] : "?"));
     // Cake Autorate esiste solo sui firmware piu recenti
     el("iAuto").disabled = /C=0/.test(out);
-    if (el("iAuto").disabled) { el("iAuto").checked = false; log("[..] Cake Autorate non disponibile su questo firmware"); }
-    log("[OK] link stabilito - interfaccia " + (m[5] || "?"));
+    if (el("iAuto").disabled) { el("iAuto").checked = false; log("[..] " + tr("autoNA")); }
+    log("[OK] " + tr("link", m[5] || "?"));
     log("[OK] down " + Math.round(m[2] / 1000) + " Mbps | up " + Math.round(m[3] / 1000) + " Mbps | " + m[4]);
     shaping = m[1] == "1";
-    if (m[6] == "1") log("[!!] Cake Autorate in funzione: la banda varia da sola");
-    log(m[1] == "1" ? "[ON]  shaping attivo" : "[OFF] shaping spento");
-    if (m[1] == "1") mostra("#39ff14", "SCUDO ATTIVO", info);
-    else mostra("#ff0a78", "SCUDO SPENTO", info);
+    if (m[6] == "1") log("[!!] " + tr("autoRun"));
+    log(m[1] == "1" ? "[ON]  " + tr("shOn") : "[OFF] " + tr("shOff"));
+    if (m[1] == "1") mostra("#39ff14", tr("on"), info);
+    else mostra("#ff0a78", tr("off"), info);
   }, 200);
 }
 
+// la finestra nera di cmd non gestisce gli accenti
+function ascii(x) { return x.replace(/[\u00c0-\u00ff]/g, function (c) { var i = "\u00e0\u00e8\u00e9\u00f2\u00f9\u00e1\u00ed\u00f3\u00fa\u00e4\u00f6\u00fc".indexOf(c); return i < 0 ? "?" : "aeeouaiouaou".charAt(i); }); }
+
 function chiave() {
   var ssh = trovaSsh("ssh.exe"), gen = trovaSsh("ssh-keygen.exe");
-  if (!ssh || !gen) { log("[ERR] Installa il Client OpenSSH di Windows"); return; }
-  log("[..] configurazione chiave SSH (vedi finestra nera)");
+  if (!ssh || !gen) { log("[ERR] " + tr("noSsh")); return; }
+  log("[..] " + tr("keyCfg"));
   var f = fso.CreateTextFile(tmp + "sqm_key.bat", true);
   f.WriteLine('@echo off');
   f.WriteLine('set "K=' + key + '"');
   f.WriteLine('if not exist "%USERPROFILE%\\.ssh" mkdir "%USERPROFILE%\\.ssh"');
   f.WriteLine('if not exist "%K%" "' + gen + '" -q -t ed25519 -N "" -f "%K%"');
-  f.WriteLine('echo Inserisci la password del pannello di ' + R.nome + '.');
-  f.WriteLine('type "%K%.pub" | "' + ssh + '" -o HostKeyAlias=' + idRouter + ' ' + HOST + ' "tr -d \'\\r\' >> /etc/dropbear/authorized_keys" && echo FATTO');
+  f.WriteLine("echo " + ascii(tr("keyPwd", R.nome)) + ".");
+  f.WriteLine('type "%K%.pub" | "' + ssh + '" -o HostKeyAlias=' + idRouter + ' ' + HOST + ' "tr -d \'\\r\' >> /etc/dropbear/authorized_keys" && echo ' + tr("done"));
   f.WriteLine('pause');
   f.Close();
   sh.Run('"' + tmp + 'sqm_key.bat"', 1, true);
@@ -427,6 +650,7 @@ window.onbeforeunload = function () {
 
 window.onload = function () {
   misuraIniziale();
+  caricaLingua();
   caricaRouter();
   var id = "";
   if (fso.FileExists(fScelta)) { var f = fso.OpenTextFile(fScelta, 1); if (!f.AtEndOfStream) id = f.ReadAll(); f.Close(); }

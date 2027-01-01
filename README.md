@@ -2,7 +2,7 @@
 
 A small Windows app (HTA) to switch SQM (Smart Queue Management) on and off and change its settings on GL.iNet routers over SSH.
 
-> **Beta, unofficial.** Not affiliated with or endorsed by GL.iNet. It runs commands as `root` on your router. Use it at your own risk. The user interface is in Italian (see the table below).
+> **Beta, unofficial.** Not affiliated with or endorsed by GL.iNet. It runs commands as `root` on your router. Use it at your own risk.
 
 ## Features
 
@@ -40,31 +40,23 @@ The app finds the SQM queue by itself, using the interface that carries the inte
 ## Requirements
 
 - Windows 10 or 11
-- OpenSSH Client. In an administrator PowerShell:
-  ```
-  Add-WindowsCapability -Online -Name OpenSSH.Client~~~~0.0.1.0
-  ```
+- OpenSSH Client (the installer adds it if missing)
 - SQM enabled **at least once** from the router's admin panel, so the queue exists
 
 ## Installation
 
-1. Download `AntiLag.hta`, `AntiLag.ico` and `AntiLag_collegamento.vbs` into the same folder.
-2. Double-click `AntiLag_collegamento.vbs`. It asks for a **router name** and its **IP address** (the current gateway is suggested), then creates the **Anti-Lag** desktop shortcut.
-3. The script asks whether to add another router. You can also run it again later. Using an existing name updates that router.
-4. Open the shortcut, choose the router and press **Configura accesso**. Enter the router admin password in the console window.
+1. On this page press **Code → Download ZIP**.
+2. **Extract** the whole ZIP (right-click → Extract all).
+3. Double-click **`INSTALL.bat`**, pick a language and answer the questions. It installs the OpenSSH Client if missing, copies the app to `%LOCALAPPDATA%\AntiLag`, asks for your routers and creates the **Anti-Lag** desktop shortcut.
+4. Open the shortcut, choose the router and press **Set up access**. Type the router admin password in the console window.
 
-The router list is stored in `%APPDATA%\antilag_routers.txt`, one `id;name;ip` per line. Delete a line to remove a router.
+Windows may warn you about the downloaded script because it is not signed. Read the code before running it.
 
-## Buttons
+To add routers later, run `INSTALL.bat` again. The list is in `%APPDATA%\antilag_routers.txt`, one `id;name;ip` per line. To uninstall, delete `%LOCALAPPDATA%\AntiLag` and the desktop shortcut.
 
-| Italian label | Meaning |
-|---|---|
-| ATTIVA / DISATTIVA | Enable / disable SQM |
-| Aggiorna stato | Refresh status |
-| Configura accesso | Set up SSH key access |
-| APPLICA | Apply the settings |
-| SPEED TEST | Run the speed test |
-| SCUDO ATTIVO / SCUDO SPENTO | SQM is on / off |
+## Languages
+
+English, Italiano, Español, Français, Deutsch. Change it at any time from the menu in the title bar. Translations other than Italian and English have not been reviewed by native speakers.
 
 ## Choosing the limits
 
@@ -77,15 +69,15 @@ Keep Cake Autorate off on stable wired lines. It is meant for links whose bandwi
 
 ## Security
 
-- **Configura accesso** creates an SSH key **without a passphrase** in `%USERPROFILE%\.ssh` (one per router, named `<id>_ed25519`) and adds it to the router. Anyone who can read that file has full control of the router. Do not use it on shared or work computers.
+- **Set up access** creates an SSH key **without a passphrase** in `%USERPROFILE%\.ssh` (one per router, named `<id>_ed25519`) and adds it to the router. Anyone who can read that file has full control of the router. Do not use it on shared or work computers.
 - To revoke access, remove that key from `/etc/dropbear/authorized_keys` on the router and delete the files on the PC.
 - Never commit your keys to a repository.
 
 ## Notes
 
 - The speed test can use several hundred MB per run. Do not use it on metered connections.
-- Some antivirus tools flag downloaded `.hta` and `.vbs` files. Read the code before running it.
-- Microsoft is phasing out VBScript, so the shortcut script may stop working on future Windows versions. You can still open `AntiLag.hta` directly.
+- Some antivirus tools flag downloaded `.bat`, `.hta` and `.vbs` files. Read the code before running it.
+- Microsoft is phasing out VBScript, so the setup script may stop working on future Windows versions.
 
 ## License
 
