@@ -174,6 +174,9 @@ function autoRighe(verso, kbps) {
 
 // trova la coda SQM: interfaccia usata per internet, altrimenti br-lan, altrimenti l'unica
 var TROVA = [
+  "F=$(cat /etc/glversion 2>/dev/null); echo \"F=$F\"",
+  "M1=${F%%.*}; M2=${F#*.}; M2=${M2%%.*}",
+  "case \"$M1$M2\" in ''|*[!0-9]*) ;; *) [ $M1 -lt 4 ] || { [ $M1 -eq 4 ] && [ $M2 -lt 9 ]; } && { echo \"Firmware $F non compatibile: serve 4.9 o successivo\"; exit 1; } ;; esac",
   "uci -q get sqm.@service[0] >/dev/null || { echo 'Firmware senza SQM nel pannello (serve 4.9 o successivo)'; exit 1; }",
   "W=$(ip -4 route show default 2>/dev/null | sed -n 's/.* dev \\([^ ]*\\).*/\\1/p' | head -n 1)",
   "Q=; B=; L=; N=0",
@@ -222,6 +225,7 @@ function scriptRemoto(tipo, imp) {
     if (tipo == "on") s += "[ -x /etc/init.d/cake-autorate ] && /etc/init.d/cake-autorate start >/dev/null 2>&1\n";
     s += "sleep 2\n";
   }
+  s += "[ -x /etc/init.d/cake-autorate ] && echo C=1 || echo C=0\n";
   s += "echo \"M=$(cat /tmp/sysinfo/model 2>/dev/null)\"\n" +
        "A=0; tc qdisc show dev $I | grep -qE 'htb|cake' && A=1\n" +
        "echo \"R=$A;$(uci -q get sqm.@service[0].download);$(uci -q get sqm.@service[0].upload);$(uci -q get sqm.@service[0].qdisc);$I;$(ps w | grep -q '[c]ake-autorate' && echo 1 || echo 0);$(uci -q get sqm.@service[0].autorate)\"\n";
@@ -352,7 +356,11 @@ function azione(tipo, imp) {
     var avvisi = out.split("\n");
     for (var a = 0; a < avvisi.length; a++) if (avvisi[a].indexOf("Autorate:") == 0) log("[!!] " + avvisi[a]);
     var mod = out.match(/M=([^\r\n]+)/);
-    if (mod) log("[OK] modello " + mod[1]);
+    var fw = out.match(/F=([^\r\n]+)/);
+    if (mod) log("[OK] modello " + mod[1] + (fw ? " - firmware " + fw[1] : ""));
+    // Cake Autorate esiste solo sui firmware piu recenti
+    el("iAuto").disabled = /C=0/.test(out);
+    if (el("iAuto").disabled) { el("iAuto").checked = false; log("[..] Cake Autorate non disponibile su questo firmware"); }
     log("[OK] link stabilito - interfaccia " + (m[5] || "?"));
     log("[OK] down " + Math.round(m[2] / 1000) + " Mbps | up " + Math.round(m[3] / 1000) + " Mbps | " + m[4]);
     shaping = m[1] == "1";

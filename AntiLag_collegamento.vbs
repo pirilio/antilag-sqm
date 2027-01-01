@@ -1,6 +1,6 @@
 ' Installazione di Anti-Lag: configura un router e crea il collegamento sul desktop
 Option Explicit
-Dim fso, sh, cartella, hta, ico, nome, ip, id, fRouter, righe, riga, f, testo, re, lnk
+Dim fso, sh, cartella, hta, ico, nome, ip, id, fRouter, righe, riga, f, testo, re, lnk, aggiunti
 
 Set fso = CreateObject("Scripting.FileSystemObject")
 Set sh = CreateObject("WScript.Shell")
@@ -13,11 +13,14 @@ If Not fso.FileExists(hta) Or Not fso.FileExists(ico) Then
     WScript.Quit
 End If
 
-nome = Pulisci(InputBox("Nome del router (per esempio MT3000 o Flint4):", "Anti-Lag", "Router"))
-If nome = "" Then WScript.Quit
+aggiunti = 0
+Do
+nome = Pulisci(InputBox("Nome del router (per esempio MT3000 o Flint4)." & vbCrLf & "Serve un GL.iNet con SQM e firmware 4.9 o successivo:", "Anti-Lag", "Router"))
+If nome = "" Then Exit Do
 id = LCase(Replace(Replace(nome, " ", ""), "-", ""))
-If id = "" Then WScript.Quit
+If id = "" Then Exit Do
 
+aggiunti = 0
 Do
     ip = Trim(InputBox("Indirizzo IP del router " & nome & ":", "Anti-Lag", Gateway()))
     If ip = "" Then WScript.Quit
@@ -40,6 +43,10 @@ Set f = fso.CreateTextFile(fRouter, True)
 f.Write righe & id & ";" & nome & ";" & ip & vbCrLf
 f.Close
 
+aggiunti = aggiunti + 1
+If MsgBox("Router " & nome & " salvato. Vuoi aggiungerne un altro?", 36, "Anti-Lag") <> 6 Then Exit Do
+Loop
+
 ' scrive nell'HTA il percorso completo dell'icona
 Set f = fso.OpenTextFile(hta, 1)
 testo = f.ReadAll
@@ -58,8 +65,8 @@ lnk.WorkingDirectory = cartella
 lnk.IconLocation = ico & ",0"
 lnk.Save
 
-testo = "Router " & nome & " salvato e collegamento creato sul desktop." & vbCrLf & _
-        "Per aggiungere un altro router, esegui di nuovo questo file."
+testo = "Collegamento Anti-Lag creato sul desktop." & vbCrLf & _
+        "Router aggiunti ora: " & aggiunti & ". Per aggiungerne altri, esegui di nuovo questo file."
 If Not fso.FileExists(sh.ExpandEnvironmentStrings("%SystemRoot%\System32\OpenSSH\ssh.exe")) Then
     testo = testo & vbCrLf & vbCrLf & "Manca il Client OpenSSH: installalo da Funzionalita facoltative."
 End If
