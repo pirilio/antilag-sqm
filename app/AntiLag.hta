@@ -159,12 +159,13 @@ var TESTI = {
   "autoRun": "Cake Autorate in funzione: la banda varia da sola",
   "shOn": "shaping attivo",
   "shOff": "shaping spento",
-  "onlyInt": "Down e Up: solo numeri interi in Mbps",
+  "onlyInt": "Scrivi Down e Up in Mbps (numeri maggiori di zero)",
   "needCake": "Autorate richiede la coda cake",
   "stWait": "circa 30-40 secondi: non scaricare altro",
   "stFail": "test non riuscito (rete o server non raggiungibile)",
   "ping": "ping ms: riposo {0} | in download {1} | in upload {2}",
   "filled": "campi compilati al 90%: premi APPLICA per salvarli",
+  "needStatus": "stato di SQM sconosciuto: premi Aggiorna stato",
   "needOff": "per calcolare i limiti rifai il test con SQM spento",
   "keyCfg": "configurazione chiave SSH (vedi finestra nera)",
   "keyPwd": "Inserisci la password del pannello di {0}",
@@ -196,12 +197,13 @@ var TESTI = {
   "autoRun": "Cake Autorate running: bandwidth changes on its own",
   "shOn": "shaping on",
   "shOff": "shaping off",
-  "onlyInt": "Down and Up: whole numbers in Mbps only",
+  "onlyInt": "Enter Down and Up in Mbps (numbers above zero)",
   "needCake": "Autorate needs the cake queue",
   "stWait": "about 30-40 seconds: do not download anything",
   "stFail": "test failed (network or server unreachable)",
   "ping": "ping ms: idle {0} | download {1} | upload {2}",
   "filled": "fields filled at 90%: press APPLY to save",
+  "needStatus": "SQM status unknown: press Refresh status",
   "needOff": "to get limits, repeat the test with SQM off",
   "keyCfg": "SSH key setup (see the black window)",
   "keyPwd": "Type the admin panel password of {0}",
@@ -233,12 +235,13 @@ var TESTI = {
   "autoRun": "Cake Autorate activo: el ancho de banda var\u00eda solo",
   "shOn": "shaping activo",
   "shOff": "shaping apagado",
-  "onlyInt": "Down y Up: solo n\u00fameros enteros en Mbps",
+  "onlyInt": "Escribe Down y Up en Mbps (mayores que cero)",
   "needCake": "Autorate requiere la cola cake",
   "stWait": "unos 30-40 segundos: no descargues nada",
   "stFail": "prueba fallida (red o servidor inaccesible)",
   "ping": "ping ms: reposo {0} | descarga {1} | subida {2}",
   "filled": "campos rellenados al 90%: pulsa APLICAR",
+  "needStatus": "estado de SQM desconocido: pulsa Actualizar",
   "needOff": "para calcular l\u00edmites repite con SQM apagado",
   "keyCfg": "configurando clave SSH (ver ventana negra)",
   "keyPwd": "Escribe la clave del panel de {0}",
@@ -270,12 +273,13 @@ var TESTI = {
   "autoRun": "Cake Autorate actif : le d\u00e9bit varie tout seul",
   "shOn": "shaping actif",
   "shOff": "shaping inactif",
-  "onlyInt": "Down et Up : nombres entiers en Mbps",
+  "onlyInt": "Saisissez Down et Up en Mbps (sup\u00e9rieurs \u00e0 z\u00e9ro)",
   "needCake": "Autorate n\u00e9cessite la file cake",
   "stWait": "environ 30-40 secondes : ne t\u00e9l\u00e9chargez rien",
   "stFail": "test \u00e9chou\u00e9 (r\u00e9seau ou serveur inaccessible)",
   "ping": "ping ms : repos {0} | descente {1} | mont\u00e9e {2}",
   "filled": "champs remplis \u00e0 90 % : appuyez sur APPLIQUER",
+  "needStatus": "\u00e9tat de SQM inconnu : appuyez sur Actualiser",
   "needOff": "pour calculer les limites, refaites le test sans SQM",
   "keyCfg": "configuration de la cl\u00e9 SSH (voir fen\u00eatre noire)",
   "keyPwd": "Tapez le mot de passe admin de {0}",
@@ -307,12 +311,13 @@ var TESTI = {
   "autoRun": "Cake Autorate l\u00e4uft: Bandbreite \u00e4ndert sich selbst",
   "shOn": "Shaping aktiv",
   "shOff": "Shaping aus",
-  "onlyInt": "Down und Up: nur ganze Zahlen in Mbps",
+  "onlyInt": "Down und Up in Mbps eingeben (gr\u00f6\u00dfer als null)",
   "needCake": "Autorate braucht die Queue cake",
   "stWait": "etwa 30-40 Sekunden: nichts anderes laden",
   "stFail": "Test fehlgeschlagen (Netz oder Server nicht erreichbar)",
   "ping": "Ping ms: Ruhe {0} | Download {1} | Upload {2}",
   "filled": "Felder mit 90% gef\u00fcllt: ANWENDEN klicken",
+  "needStatus": "SQM-Status unbekannt: Status neu laden",
   "needOff": "f\u00fcr Grenzwerte den Test ohne SQM wiederholen",
   "keyCfg": "SSH-Schl\u00fcssel wird eingerichtet (schwarzes Fenster)",
   "keyPwd": "Admin-Passwort von {0} eingeben",
@@ -451,13 +456,17 @@ function scriptRemoto(tipo, imp) {
   return s;
 }
 
+// accetta anche "146,6" o spazi: arrotonda all'intero; 0 = non valido
+function numero(x) {
+  x = String(x).replace(/\s/g, "").replace(",", ".");
+  return /^\d{1,5}(\.\d*)?$/.test(x) ? Math.round(parseFloat(x)) : 0;
+}
+
 function applica() {
-  var d = el("iDown").value, u = el("iUp").value;
-  if (!/^[1-9]\d{0,4}$/.test(d) || !/^[1-9]\d{0,4}$/.test(u)) {
-    log("[ERR] " + tr("onlyInt")); return;
-  }
+  var d = numero(el("iDown").value), u = numero(el("iUp").value);
+  if (!d || !u) { log("[ERR] " + tr("onlyInt")); return; }
   if (el("iAuto").checked && el("iCoda").value != "cake") { log("[ERR] " + tr("needCake")); return; }
-  azione("set", { down: Number(d), up: Number(u), coda: el("iCoda").value, auto: el("iAuto").checked });
+  azione("set", { down: d, up: u, coda: el("iCoda").value, auto: el("iAuto").checked });
 }
 
 // --- speed test dal PC (server Cloudflare), con ping a riposo e sotto carico ---
@@ -477,13 +486,16 @@ function mediaPing(testo) {
 }
 
 function banda(testo) {
-  // righe "codice byte/s": somma delle connessioni parallele, in Mbps
-  var righe = testo.split("\n"), tot = 0;
+  // righe "codice byte secondi": byte totali diviso la durata, in Mbps
+  var righe = testo.split("\n"), tot = 0, durata = 0;
   for (var i = 0; i < righe.length; i++) {
     var v = righe[i].split(" ");
-    if (v[0] == "200" || v[0] == "000" || v[0] == "100") tot += parseFloat(v[1]) || 0;
+    if (v[0] != "200" && v[0] != "000" && v[0] != "100") continue;
+    var s = parseFloat(String(v[2]).replace(",", ".")) || 0;
+    tot += parseFloat(v[1]) || 0;
+    if (s > durata) durata = s;
   }
-  return Math.round(tot * 8 / 100000) / 10;
+  return durata ? Math.round(tot * 8 / durata / 100000) / 10 : 0;
 }
 
 function speedTest() {
@@ -497,16 +509,16 @@ function speedTest() {
     giu += ' -o nul "https://speed.cloudflare.com/__down?bytes=50000000&n=' + i + '"';
     su += ' -o nul "https://speed.cloudflare.com/__up?n=' + i + '"';
   }
-  var comune = 'curl.exe -s --parallel --max-time 10 -w "%%{http_code} %%{speed_';
+  var comune = 'curl.exe -s --parallel --parallel-immediate --max-time 10 -w "%%{http_code} %%{size_';
   var righe = [
     "@echo off",
     "fsutil file createnew " + q("st_dati.bin") + " 8000000 >nul",
     "ping -n 5 1.1.1.1 >" + q("st_ping0.txt"),
     'start "" /b ping -n 9 1.1.1.1 >' + q("st_ping1.txt"),
-    comune + 'download}\\n"' + giu + " >" + q("st_down.txt"),
+    comune + 'download} %%{time_total}\\n"' + giu + " >" + q("st_down.txt"),
     "ping -n 4 127.0.0.1 >nul",
     'start "" /b ping -n 9 1.1.1.1 >' + q("st_ping2.txt"),
-    comune + 'upload}\\n" -H "Expect:" --data-binary "@%TEMP%\\st_dati.bin"' + su + " >" + q("st_up.txt"),
+    comune + 'upload} %%{time_total}\\n" -H "Expect:" --data-binary "@%TEMP%\\st_dati.bin"' + su + " >" + q("st_up.txt"),
     "ping -n 4 127.0.0.1 >nul",
     "echo x >" + q("st_ok.txt")
   ];
@@ -532,7 +544,7 @@ function speedTest() {
       el("iDown").value = Math.round(d * 0.9);
       el("iUp").value = Math.round(u * 0.9);
       log("[!!] " + tr("filled"));
-    } else log("[!!] " + tr("needOff"));
+    } else log("[!!] " + tr(shaping === null ? "needStatus" : "needOff"));
   }, 200);
 }
 
