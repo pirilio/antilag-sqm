@@ -29,7 +29,7 @@ html,body,#log{scrollbar-face-color:#00f0ff;scrollbar-track-color:#0b0e17;scroll
 .win:hover{background:#1f2937;color:#fff}
 #chiudi:hover{background:#ff0a78}
 #scelta{margin-bottom:12px}
-#scelta button{font-size:12px;padding:7px 0;color:#8fb8c8;border-color:#1f4b5c}
+#scelta button{margin-right:1%;font-size:12px;padding:7px 0;color:#8fb8c8;border-color:#1f4b5c}
 #scelta button.sel{background:#00f0ff;border-color:#00f0ff;color:#000}
 #tutto{position:absolute;left:0;top:0;width:364px;padding:18px;-ms-transform-origin:0 0;transform-origin:0 0}
 #imp{background:#0b0e17;border:1px solid #1f4b5c;padding:10px;margin-top:10px;font-size:12px;color:#8fb8c8}
@@ -51,7 +51,7 @@ html,body,#log{scrollbar-face-color:#00f0ff;scrollbar-track-color:#0b0e17;scroll
 <object id="riduci" classid="clsid:adb880a6-d8ff-11cf-9377-00aa003b7a11" style="position:absolute;width:0;height:0"><param name="Command" value="Minimize"></object>
 <h1>ANTI-LAG</h1>
 <div class="sub" id="sotto">SQM</div>
-<div id="scelta"><button id="r_mt3000" onclick="scegli('mt3000')">MT3000</button><button id="r_flint4" onclick="scegli('flint4')" style="margin-left:2%">FLINT 4</button></div>
+<div id="scelta"></div>
 <div class="card">
   <div id="dot"></div>
   <div id="stato">...</div>
@@ -80,25 +80,50 @@ function trascina() {
   presa = { x: event.screenX, y: event.screenY };
 }
 function lascia() { presa = null; el("barra").releaseCapture(); }
-// profili dei router: se cambia l'indirizzo, modifica "ip"
-var ROUTER = {
-  mt3000: { nome: "GL-MT3000", ip: "192.168.8.1", coda: "wwan" },
-  flint4: { nome: "FLINT 4", ip: "192.168.8.1", coda: "wan" }
-};
+// router configurati da AntiLag_collegamento.vbs (righe "id;nome;ip")
+var ROUTER = {}, elenco = [];
 var R, HOST, key;
 var sh = new ActiveXObject("WScript.Shell");
 var fso = new ActiveXObject("Scripting.FileSystemObject");
 var tmp = sh.ExpandEnvironmentStrings("%TEMP%") + "\\";
 var fScelta = sh.ExpandEnvironmentStrings("%APPDATA%") + "\\antilag_router.txt";
-var idRouter = "mt3000";
+var idRouter = "";
+
+function aggiungi(id, nome, ip) {
+  if (!ROUTER[id]) elenco.push(id);
+  ROUTER[id] = { nome: nome, ip: ip };
+}
+
+function caricaRouter() {
+  var p = sh.ExpandEnvironmentStrings("%APPDATA%") + "\\antilag_routers.txt";
+  if (fso.FileExists(p)) {
+    var f = fso.OpenTextFile(p, 1);
+    var righe = f.AtEndOfStream ? [] : f.ReadAll().split(/\r?\n/);
+    f.Close();
+    for (var i = 0; i < righe.length; i++) {
+      var v = righe[i].split(";");
+      // si accettano solo valori semplici: finiscono in una riga di comando
+      if (v.length == 3 && /^[a-z0-9]+$/.test(v[0]) && /^[A-Za-z0-9 \-]+$/.test(v[1]) && /^(\d{1,3}\.){3}\d{1,3}$/.test(v[2]))
+        aggiungi(v[0], v[1], v[2]);
+    }
+  }
+  if (!elenco.length) aggiungi("router", "Router", "192.168.8.1");
+  for (var j = 0; j < elenco.length; j++) {
+    var b = document.createElement("button");
+    b.id = "r_" + elenco[j];
+    b.innerText = ROUTER[elenco[j]].nome;
+    b.style.width = "49%";
+    b.onclick = (function (id) { return function () { scegli(id); }; })(elenco[j]);
+    el("scelta").appendChild(b);
+  }
+}
 
 function imposta(id) {
   idRouter = id;
   R = ROUTER[id];
   HOST = "root@" + R.ip;
   key = sh.ExpandEnvironmentStrings("%USERPROFILE%") + "\\.ssh\\" + id + "_ed25519";
-  el("r_mt3000").className = id == "mt3000" ? "sel" : "";
-  el("r_flint4").className = id == "flint4" ? "sel" : "";
+  for (var i = 0; i < elenco.length; i++) el("r_" + elenco[i]).className = elenco[i] == id ? "sel" : "";
   el("sotto").innerText = R.nome + " // SQM";
 }
 
@@ -147,32 +172,49 @@ function autoRighe(verso, kbps) {
          p + "max_" + verso + "_shaper_rate_kbps=" + Math.round(kbps * 1.5) + "\n";
 }
 
+// trova la coda SQM: interfaccia usata per internet, altrimenti br-lan, altrimenti l'unica
+var TROVA = [
+  "uci -q get sqm.@service[0] >/dev/null || { echo 'Firmware senza SQM nel pannello (serve 4.9 o successivo)'; exit 1; }",
+  "W=$(ip -4 route show default 2>/dev/null | sed -n 's/.* dev \\([^ ]*\\).*/\\1/p' | head -n 1)",
+  "Q=; B=; L=; N=0",
+  "for x in $(uci -q show sqm | sed -n 's/^sqm[.]\\([^.=]*\\)=queue$/\\1/p'); do",
+  "  i=$(uci -q get sqm.$x.interface); [ -n \"$i\" ] || continue",
+  "  N=$((N+1)); L=$x",
+  "  [ \"$i\" = \"$W\" ] && Q=$x",
+  "  [ \"$i\" = br-lan ] && B=$x",
+  "done",
+  "[ -n \"$Q\" ] || Q=$B",
+  "[ -n \"$Q\" ] || { [ $N = 1 ] && Q=$L; }",
+  "[ -n \"$Q\" ] || { echo 'Coda SQM non trovata: attiva SQM una volta dal pannello'; exit 1; }",
+  "I=$(uci -q get sqm.$Q.interface)"
+].join("\n") + "\n";
+
 function scriptRemoto(tipo, imp) {
-  var s = "";
+  var s = TROVA;
   if (tipo == "set") {
-    s += "uci -q get sqm." + R.coda + " >/dev/null || { echo 'Coda " + R.coda + " non trovata: attiva SQM una volta dal pannello'; exit 1; }\n";
-    var sez = ["sqm.@service[0]", "sqm." + R.coda];
-    for (var i = 0; i < sez.length; i++)
-      s += "uci set " + sez[i] + ".download=" + imp.down * 1000 + "\n" +
-           "uci set " + sez[i] + ".upload=" + imp.up * 1000 + "\n" +
-           "uci set " + sez[i] + ".qdisc=" + imp.coda + "\n";
-    s += "uci set sqm." + R.coda + ".script=" + (imp.coda == "cake" ? "piece_of_cake.qos" : "simple.qos") + "\nuci commit sqm\n" +
+    var d = imp.down * 1000, u = imp.up * 1000;
+    // sulle code br-lan download e upload sono invertiti rispetto al pannello
+    s += "D=" + d + "; U=" + u + "\n[ \"$I\" = br-lan ] && { D=" + u + "; U=" + d + "; }\n" +
+         "uci set sqm.@service[0].download=" + d + "\n" +
+         "uci set sqm.@service[0].upload=" + u + "\n" +
+         "uci set sqm.@service[0].qdisc=" + imp.coda + "\n" +
+         "uci set sqm.$Q.download=$D\nuci set sqm.$Q.upload=$U\n" +
+         "uci set sqm.$Q.qdisc=" + imp.coda + "\n" +
+         "uci set sqm.$Q.script=" + (imp.coda == "cake" ? "piece_of_cake.qos" : "simple.qos") + "\n" +
          "uci set sqm.@service[0].autorate=" + (imp.auto ? 1 : 0) + "\nuci commit sqm\n" +
-         "I=$(uci -q get sqm." + R.coda + ".interface); X=\n" +
+         "X=\n" +
          "for x in $(uci -q show cake-autorate | sed -n 's/^cake-autorate[.]\\(.*\\)=cake_autorate$/\\1/p'); do [ \"$(uci -q get cake-autorate.$x.ul_if)\" = \"$I\" ] && X=$x; done\n" +
          "if [ -n \"$X\" ]; then for y in service $X; do\n" +
-         autoRighe("dl", imp.down * 1000) + autoRighe("ul", imp.up * 1000) +
+         autoRighe("dl", d) + autoRighe("ul", u) +
          "uci set cake-autorate.$y.enabled=" + (imp.auto ? 1 : 0) + "\n" +
          "done; uci commit cake-autorate; [ " + (imp.auto ? 1 : 0) + " = 1 ] || /etc/init.d/cake-autorate stop >/dev/null 2>&1\n" +
          (imp.auto ? "else echo 'Autorate: attivalo una prima volta dal pannello'\n" : "") +
          "fi\n" +
-         "if [ \"$(uci -q get sqm." + R.coda + ".enabled)\" = 1 ]; then /etc/init.d/sqm stop >/dev/null 2>&1; /etc/init.d/sqm start >/dev/null 2>&1; [ -x /etc/init.d/cake-autorate ] && /etc/init.d/cake-autorate restart >/dev/null 2>&1; sleep 2; fi\n";
+         "if [ \"$(uci -q get sqm.$Q.enabled)\" = 1 ]; then /etc/init.d/sqm stop >/dev/null 2>&1; /etc/init.d/sqm start >/dev/null 2>&1; [ -x /etc/init.d/cake-autorate ] && /etc/init.d/cake-autorate restart >/dev/null 2>&1; sleep 2; fi\n";
   }
   else if (tipo != "stato") {
     var v = tipo == "on" ? 1 : 0;
-    // coda creata dal pannello in modalita ripetitore
-    s += "uci -q get sqm." + R.coda + " >/dev/null || { echo 'Coda " + R.coda + " non trovata: attiva SQM una volta dal pannello'; exit 1; }\n" +
-         "uci set sqm.@service[0].enabled=" + v + "\nuci set sqm." + R.coda + ".enabled=" + v + "\nuci commit sqm\n";
+    s += "uci set sqm.@service[0].enabled=" + v + "\nuci set sqm.$Q.enabled=" + v + "\nuci commit sqm\n";
     if (tipo == "on") s += "/etc/init.d/sqm enable\n";
     s += "/etc/init.d/sqm stop >/dev/null 2>&1\n";
     if (tipo == "on") s += "/etc/init.d/sqm start >/dev/null 2>&1\n";
@@ -180,8 +222,8 @@ function scriptRemoto(tipo, imp) {
     if (tipo == "on") s += "[ -x /etc/init.d/cake-autorate ] && /etc/init.d/cake-autorate start >/dev/null 2>&1\n";
     s += "sleep 2\n";
   }
-  s += "I=$(uci -q get sqm." + R.coda + ".interface)\n" +
-       "A=0; [ -n \"$I\" ] && tc qdisc show dev $I | grep -qE 'htb|cake' && A=1\n" +
+  s += "echo \"M=$(cat /tmp/sysinfo/model 2>/dev/null)\"\n" +
+       "A=0; tc qdisc show dev $I | grep -qE 'htb|cake' && A=1\n" +
        "echo \"R=$A;$(uci -q get sqm.@service[0].download);$(uci -q get sqm.@service[0].upload);$(uci -q get sqm.@service[0].qdisc);$I;$(ps w | grep -q '[c]ake-autorate' && echo 1 || echo 0);$(uci -q get sqm.@service[0].autorate)\"\n";
   return s;
 }
@@ -309,6 +351,8 @@ function azione(tipo, imp) {
     el("iAuto").checked = m[7] == "1";
     var avvisi = out.split("\n");
     for (var a = 0; a < avvisi.length; a++) if (avvisi[a].indexOf("Autorate:") == 0) log("[!!] " + avvisi[a]);
+    var mod = out.match(/M=([^\r\n]+)/);
+    if (mod) log("[OK] modello " + mod[1]);
     log("[OK] link stabilito - interfaccia " + (m[5] || "?"));
     log("[OK] down " + Math.round(m[2] / 1000) + " Mbps | up " + Math.round(m[3] / 1000) + " Mbps | " + m[4]);
     shaping = m[1] == "1";
@@ -375,9 +419,10 @@ window.onbeforeunload = function () {
 
 window.onload = function () {
   misuraIniziale();
-  var id = "mt3000";
+  caricaRouter();
+  var id = "";
   if (fso.FileExists(fScelta)) { var f = fso.OpenTextFile(fScelta, 1); if (!f.AtEndOfStream) id = f.ReadAll(); f.Close(); }
-  imposta(ROUTER[id] ? id : "mt3000");
+  imposta(ROUTER[id] ? id : elenco[0]);
   azione("stato");
 };
 </script>

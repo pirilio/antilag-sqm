@@ -14,12 +14,15 @@ A small Windows app (HTA) to switch SQM (Smart Queue Management) on and off and 
 
 ## Supported routers
 
-| Profile | Router | Expected SQM queue | Status |
-|---|---|---|---|
-| MT3000 | GL-MT3000 (Beryl AX), **in repeater mode** | `sqm.wwan` | Enable/disable worked in an earlier version. Newer features not verified. |
-| FLINT 4 | GL-BE14000 (Flint 4), wired WAN | `sqm.wan` | Not verified yet. |
+Any GL.iNet router whose firmware has **SQM built into the admin panel** (v4.9 or later). Some low-memory models do not offer SQM at all.
 
-It needs a firmware with SQM built into the admin panel (v4.9 or later). An MT3000 using a wired WAN will probably not be recognised, because the queue has a different name.
+The app finds the SQM queue by itself, using the interface that carries the internet connection.
+
+| Router | Status |
+|---|---|
+| GL-MT3000 (Beryl AX), repeater mode | Enable/disable worked in an earlier version. Current version not verified. |
+| GL-BE14000 (Flint 4), wired WAN | Not verified yet. |
+| Other models | Not tested. Reports are welcome. |
 
 ## Requirements
 
@@ -33,10 +36,11 @@ It needs a firmware with SQM built into the admin panel (v4.9 or later). An MT30
 ## Installation
 
 1. Download `AntiLag.hta`, `AntiLag.ico` and `AntiLag_collegamento.vbs` into the same folder.
-2. Double-click `AntiLag_collegamento.vbs` to create the **Anti-Lag** desktop shortcut. Run it again if you move the folder or replace the `.hta`.
-3. Open the shortcut, choose your router and press **Configura accesso**. Enter the router admin password in the console window.
+2. Double-click `AntiLag_collegamento.vbs`. It asks for a **router name** and its **IP address** (the current gateway is suggested), then creates the **Anti-Lag** desktop shortcut.
+3. To add another router, run it again with a different name. Using an existing name updates that router.
+4. Open the shortcut, choose the router and press **Configura accesso**. Enter the router admin password in the console window.
 
-The default router address is `192.168.8.1`. To change it, edit `ip` in the `ROUTER` list inside `AntiLag.hta`.
+The router list is stored in `%APPDATA%\antilag_routers.txt`, one `id;name;ip` per line. Delete a line to remove a router.
 
 ## Buttons
 
@@ -60,7 +64,7 @@ Keep Cake Autorate off on stable wired lines. It is meant for links whose bandwi
 
 ## Security
 
-- **Configura accesso** creates an SSH key **without a passphrase** in `%USERPROFILE%\.ssh` (`mt3000_ed25519` or `flint4_ed25519`) and adds it to the router. Anyone who can read that file has full control of the router. Do not use it on shared or work computers.
+- **Configura accesso** creates an SSH key **without a passphrase** in `%USERPROFILE%\.ssh` (one per router, named `<id>_ed25519`) and adds it to the router. Anyone who can read that file has full control of the router. Do not use it on shared or work computers.
 - To revoke access, remove that key from `/etc/dropbear/authorized_keys` on the router and delete the files on the PC.
 - Never commit your keys to a repository.
 
