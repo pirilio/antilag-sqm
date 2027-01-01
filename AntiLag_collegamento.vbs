@@ -20,7 +20,6 @@ If nome = "" Then Exit Do
 id = LCase(Replace(Replace(nome, " ", ""), "-", ""))
 If id = "" Then Exit Do
 
-aggiunti = 0
 Do
     ip = Trim(InputBox("Indirizzo IP del router " & nome & ":", "Anti-Lag", Gateway()))
     If ip = "" Then WScript.Quit
