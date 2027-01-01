@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html style="overflow:hidden">
+<head>
+<meta http-equiv="X-UA-Compatible" content="IE=9">
+<title>Anti-Lag SQM</title>
+<HTA:APPLICATION ID="app" SINGLEINSTANCE="yes" SCROLL="no" ICON="AntiLag.ico" INNERBORDER="no" MAXIMIZEBUTTON="no" BORDER="thick" CAPTION="no">
+<style>
+html{background:#05060a}
+body{margin:0;padding:0;overflow:hidden;background:#05060a;background-image:linear-gradient(160deg,#1a0526 0%,#05060a 45%,#02141a 100%);overflow:visible;color:#e8f6ff;font-family:'Bahnschrift','Segoe UI',sans-serif;text-align:center;cursor:default}
+h1{font-size:24px;margin:0;letter-spacing:5px;color:#00f0ff;text-shadow:0 0 6px #00f0ff,3px 0 0 #ff0a78}
+.sub{color:#ff0a78;font-size:11px;letter-spacing:4px;margin:4px 0 14px}
+.card{background:#0b0e17;border:1px solid #00f0ff;box-shadow:0 0 14px rgba(0,240,255,.35);padding:18px;margin-bottom:14px}
+#dot{width:64px;height:64px;margin:12px auto 22px;background:#475569;transform:rotate(45deg);-ms-transform:rotate(45deg);border:2px solid #fff}
+#stato{font-size:23px;letter-spacing:3px}
+#info{color:#8fb8c8;font-size:13px;margin-top:6px;min-height:18px}
+button{font-family:'Bahnschrift','Segoe UI',sans-serif;font-size:15px;letter-spacing:2px;border:1px solid;padding:11px 0;cursor:pointer;background:#0b0e17;width:48%}
+#bOn{color:#39ff14;border-color:#39ff14}
+#bOff{color:#ff0a78;border-color:#ff0a78;margin-left:2%}
+#bOn:hover{background:#39ff14;color:#000;box-shadow:0 0 16px #39ff14}
+#bOff:hover{background:#ff0a78;color:#000;box-shadow:0 0 16px #ff0a78}
+.alt{color:#00f0ff;border-color:#1f4b5c;font-size:11px;padding:8px 0;margin-top:8px}
+.alt:hover{border-color:#00f0ff}
+button[disabled],button[disabled]:hover{color:#475569;border-color:#475569;background:#0b0e17;box-shadow:none;cursor:default}
+#log{font-family:Consolas,monospace;color:#39ff14;background:#020403;border:1px solid #14532d;padding:8px 10px;font-size:11px;line-height:15px;margin-top:12px;text-align:left;white-space:pre-wrap;word-wrap:break-word;height:120px;overflow:auto}
+html,body,#log{scrollbar-face-color:#00f0ff;scrollbar-track-color:#0b0e17;scrollbar-arrow-color:#05060a;scrollbar-shadow-color:#0b0e17;scrollbar-highlight-color:#00f0ff;scrollbar-3dlight-color:#0b0e17;scrollbar-darkshadow-color:#0b0e17;scrollbar-base-color:#0b0e17}
+#barra{margin:-18px -18px 14px;height:34px;line-height:34px;background:#000;border-bottom:1px solid #00f0ff;text-align:left;font-size:12px;letter-spacing:2px;color:#8fb8c8;position:relative}
+#barra svg{vertical-align:middle;margin:-3px 8px 0 10px}
+.win{position:absolute;top:0;width:40px;text-align:center;font-size:16px;letter-spacing:0;cursor:pointer}
+.win:hover{background:#1f2937;color:#fff}
+#chiudi:hover{background:#ff0a78}
+#scelta{margin-bottom:12px}
+#scelta button{font-size:12px;padding:7px 0;color:#8fb8c8;border-color:#1f4b5c}
+#scelta button.sel{background:#00f0ff;border-color:#00f0ff;color:#000}
+#tutto{position:absolute;left:0;top:0;width:364px;padding:18px;-ms-transform-origin:0 0;transform-origin:0 0}
+#imp{background:#0b0e17;border:1px solid #1f4b5c;padding:10px;margin-top:10px;font-size:12px;color:#8fb8c8}
+#imp input,#imp select{background:#020403;color:#39ff14;border:1px solid #14532d;font-family:Consolas,monospace;font-size:13px;padding:3px}
+#imp input{width:48px;text-align:right}
+#bTest{width:49%;margin:9px 0 0 2%;padding:7px 0;color:#00f0ff;border-color:#00f0ff}
+#bTest:hover{background:#00f0ff;color:#000}
+#bApp{width:49%;color:#ffe600;border-color:#ffe600;padding:7px 0;margin-top:9px}
+#bApp:hover{background:#ffe600;color:#000}
+</style>
+</head>
+<body>
+<div id="tutto">
+<div id="barra" onmousedown="prendi()" onmousemove="trascina()" onmouseup="lascia()">
+<svg width="18" height="18" viewBox="0 0 100 100"><polygon points="50,4 96,50 50,96 4,50" fill="#0b0e17" stroke="#00f0ff" stroke-width="7"/><polygon points="58,17 29,56 47,56 41,84 71,42 53,42" fill="#39ff14"/></svg>ANTI-LAG SQM
+<span class="win" style="right:40px" onmousedown="event.cancelBubble=true" onclick="riduci.Click()">&ndash;</span>
+<span class="win" id="chiudi" style="right:0" onmousedown="event.cancelBubble=true" onclick="window.close()">&times;</span>
+</div>
+<object id="riduci" classid="clsid:adb880a6-d8ff-11cf-9377-00aa003b7a11" style="position:absolute;width:0;height:0"><param name="Command" value="Minimize"></object>
+<h1>ANTI-LAG</h1>
+<div class="sub" id="sotto">SQM</div>
+<div id="scelta"><button id="r_mt3000" onclick="scegli('mt3000')">MT3000</button><button id="r_flint4" onclick="scegli('flint4')" style="margin-left:2%">FLINT 4</button></div>
+<div class="card">
+  <div id="dot"></div>
+  <div id="stato">...</div>
+  <div id="info"></div>
+</div>
+<button id="bOn" onclick="azione('on')">ATTIVA</button><button id="bOff" onclick="azione('off')">DISATTIVA</button>
+<button class="alt" id="bSt" onclick="azione('stato')">Aggiorna stato</button>
+<button class="alt" id="bKey" onclick="chiave()" style="margin-left:2%">Configura accesso</button>
+<div id="imp">
+  Down <input id="iDown" type="text" maxlength="5">&nbsp; Up <input id="iUp" type="text" maxlength="5"> Mbps&nbsp;
+  <select id="iCoda"><option value="cake">cake</option><option value="fq_codel">fq_codel</option></select>
+  <div style="margin-top:7px"><input id="iAuto" type="checkbox" style="width:auto;vertical-align:middle"> Cake Autorate (solo cake, per linee variabili)</div>
+  <button id="bApp" onclick="applica()">APPLICA</button><button id="bTest" onclick="speedTest()">SPEED TEST</button>
+</div>
+<div id="log"></div>
+
+</div>
+<script type="text/javascript">
+
+// trascinamento della finestra dalla barra nera
+var presa = null;
+function prendi() { presa = { x: event.screenX, y: event.screenY }; el("barra").setCapture(); }
+function trascina() {
+  if (!presa) return;
+  window.moveBy(event.screenX - presa.x, event.screenY - presa.y);
+  presa = { x: event.screenX, y: event.screenY };
+}
+function lascia() { presa = null; el("barra").releaseCapture(); }
+// profili dei router: se cambia l'indirizzo, modifica "ip"
+var ROUTER = {
+  mt3000: { nome: "GL-MT3000", ip: "192.168.8.1", coda: "wwan" },
+  flint4: { nome: "FLINT 4", ip: "192.168.8.1", coda: "wan" }
+};
+var R, HOST, key;
+var sh = new ActiveXObject("WScript.Shell");
+var fso = new ActiveXObject("Scripting.FileSystemObject");
+var tmp = sh.ExpandEnvironmentStrings("%TEMP%") + "\\";
+var fScelta = sh.ExpandEnvironmentStrings("%APPDATA%") + "\\antilag_router.txt";
+var idRouter = "mt3000";
+
+function imposta(id) {
+  idRouter = id;
+  R = ROUTER[id];
+  HOST = "root@" + R.ip;
+  key = sh.ExpandEnvironmentStrings("%USERPROFILE%") + "\\.ssh\\" + id + "_ed25519";
+  el("r_mt3000").className = id == "mt3000" ? "sel" : "";
+  el("r_flint4").className = id == "flint4" ? "sel" : "";
+  el("sotto").innerText = R.nome + " // SQM";
+}
+
+function scegli(id) {
+  if (el("bSt").disabled) return;
+  imposta(id);
+  var f = fso.CreateTextFile(fScelta, true); f.Write(id); f.Close();
+  azione("stato");
+}
+
+function trovaSsh(nome) {
+  var root = sh.ExpandEnvironmentStrings("%SystemRoot%");
+  var p = [root + "\\Sysnative\\OpenSSH\\", root + "\\System32\\OpenSSH\\"];
+  for (var i = 0; i < p.length; i++)
+    if (fso.FileExists(p[i] + nome)) return p[i] + nome;
+  return null;
+}
+
+function el(id) { return document.getElementById(id); }
+
+function log(riga) {
+  var d = new Date();
+  function z(n) { return (n < 10 ? "0" : "") + n; }
+  var box = el("log");
+  var r = document.createElement("div");
+  r.innerText = "[" + z(d.getHours()) + ":" + z(d.getMinutes()) + ":" + z(d.getSeconds()) + "] " + riga;
+  box.appendChild(r);
+  box.scrollTop = box.scrollHeight;
+}
+
+function occupato(v) {
+  el("bOn").disabled = el("bOff").disabled = el("bSt").disabled = el("bApp").disabled = el("bTest").disabled = v;
+}
+
+function mostra(colore, testo, info) {
+  el("dot").style.background = colore;
+  el("dot").style.boxShadow = "0 0 26px " + colore;
+  el("stato").innerText = testo;
+  el("info").innerText = info || "";
+}
+
+function autoRighe(verso, kbps) {
+  var p = "uci set cake-autorate.$y.";
+  return p + "min_" + verso + "_shaper_rate_kbps=" + Math.round(kbps / 4) + "\n" +
+         p + "base_" + verso + "_shaper_rate_kbps=" + kbps + "\n" +
+         p + "max_" + verso + "_shaper_rate_kbps=" + Math.round(kbps * 1.5) + "\n";
+}
+
+function scriptRemoto(tipo, imp) {
+  var s = "";
+  if (tipo == "set") {
+    s += "uci -q get sqm." + R.coda + " >/dev/null || { echo 'Coda " + R.coda + " non trovata: attiva SQM una volta dal pannello'; exit 1; }\n";
+    var sez = ["sqm.@service[0]", "sqm." + R.coda];
+    for (var i = 0; i < sez.length; i++)
+      s += "uci set " + sez[i] + ".download=" + imp.down * 1000 + "\n" +
+           "uci set " + sez[i] + ".upload=" + imp.up * 1000 + "\n" +
+           "uci set " + sez[i] + ".qdisc=" + imp.coda + "\n";
+    s += "uci set sqm." + R.coda + ".script=" + (imp.coda == "cake" ? "piece_of_cake.qos" : "simple.qos") + "\nuci commit sqm\n" +
+         "uci set sqm.@service[0].autorate=" + (imp.auto ? 1 : 0) + "\nuci commit sqm\n" +
+         "I=$(uci -q get sqm." + R.coda + ".interface); X=\n" +
+         "for x in $(uci -q show cake-autorate | sed -n 's/^cake-autorate[.]\\(.*\\)=cake_autorate$/\\1/p'); do [ \"$(uci -q get cake-autorate.$x.ul_if)\" = \"$I\" ] && X=$x; done\n" +
+         "if [ -n \"$X\" ]; then for y in service $X; do\n" +
+         autoRighe("dl", imp.down * 1000) + autoRighe("ul", imp.up * 1000) +
+         "uci set cake-autorate.$y.enabled=" + (imp.auto ? 1 : 0) + "\n" +
+         "done; uci commit cake-autorate; [ " + (imp.auto ? 1 : 0) + " = 1 ] || /etc/init.d/cake-autorate stop >/dev/null 2>&1\n" +
+         (imp.auto ? "else echo 'Autorate: attivalo una prima volta dal pannello'\n" : "") +
+         "fi\n" +
+         "if [ \"$(uci -q get sqm." + R.coda + ".enabled)\" = 1 ]; then /etc/init.d/sqm stop >/dev/null 2>&1; /etc/init.d/sqm start >/dev/null 2>&1; [ -x /etc/init.d/cake-autorate ] && /etc/init.d/cake-autorate restart >/dev/null 2>&1; sleep 2; fi\n";
+  }
+  else if (tipo != "stato") {
+    var v = tipo == "on" ? 1 : 0;
+    // coda creata dal pannello in modalita ripetitore
+    s += "uci -q get sqm." + R.coda + " >/dev/null || { echo 'Coda " + R.coda + " non trovata: attiva SQM una volta dal pannello'; exit 1; }\n" +
+         "uci set sqm.@service[0].enabled=" + v + "\nuci set sqm." + R.coda + ".enabled=" + v + "\nuci commit sqm\n";
+    if (tipo == "on") s += "/etc/init.d/sqm enable\n";
+    s += "/etc/init.d/sqm stop >/dev/null 2>&1\n";
+    if (tipo == "on") s += "/etc/init.d/sqm start >/dev/null 2>&1\n";
+    s += "[ -x /etc/init.d/cake-autorate ] && /etc/init.d/cake-autorate stop >/dev/null 2>&1\n";
+    if (tipo == "on") s += "[ -x /etc/init.d/cake-autorate ] && /etc/init.d/cake-autorate start >/dev/null 2>&1\n";
+    s += "sleep 2\n";
+  }
+  s += "I=$(uci -q get sqm." + R.coda + ".interface)\n" +
+       "A=0; [ -n \"$I\" ] && tc qdisc show dev $I | grep -qE 'htb|cake' && A=1\n" +
+       "echo \"R=$A;$(uci -q get sqm.@service[0].download);$(uci -q get sqm.@service[0].upload);$(uci -q get sqm.@service[0].qdisc);$I;$(ps w | grep -q '[c]ake-autorate' && echo 1 || echo 0);$(uci -q get sqm.@service[0].autorate)\"\n";
+  return s;
+}
+
+function applica() {
+  var d = el("iDown").value, u = el("iUp").value;
+  if (!/^[1-9]\d{0,4}$/.test(d) || !/^[1-9]\d{0,4}$/.test(u)) {
+    log("[ERR] Down e Up: solo numeri interi in Mbps"); return;
+  }
+  if (el("iAuto").checked && el("iCoda").value != "cake") { log("[ERR] Autorate richiede la coda cake"); return; }
+  azione("set", { down: Number(d), up: Number(u), coda: el("iCoda").value, auto: el("iAuto").checked });
+}
+
+// --- speed test dal PC (server Cloudflare), con ping a riposo e sotto carico ---
+var shaping = null;
+
+function leggi(nome) {
+  var p = tmp + nome;
+  if (!fso.FileExists(p) || fso.GetFile(p).Size == 0) return "";
+  var f = fso.OpenTextFile(p, 1), t = f.ReadAll(); f.Close();
+  return t;
+}
+
+function mediaPing(testo) {
+  var re = /(?:durata|time)[=<](\d+)\s*ms/gi, m, tot = 0, n = 0;
+  while ((m = re.exec(testo))) { tot += Number(m[1]); n++; }
+  return n ? Math.round(tot / n) : null;
+}
+
+function banda(testo) {
+  // righe "codice byte/s": somma delle connessioni parallele, in Mbps
+  var righe = testo.split("\n"), tot = 0;
+  for (var i = 0; i < righe.length; i++) {
+    var v = righe[i].split(" ");
+    if (v[0] == "200" || v[0] == "000" || v[0] == "100") tot += parseFloat(v[1]) || 0;
+  }
+  return Math.round(tot * 8 / 100000) / 10;
+}
+
+function speedTest() {
+  var nomi = ["st_ping0.txt", "st_ping1.txt", "st_ping2.txt", "st_down.txt", "st_up.txt", "st_ok.txt", "st_dati.bin"];
+  for (var i = 0; i < nomi.length; i++)
+    if (fso.FileExists(tmp + nomi[i])) fso.DeleteFile(tmp + nomi[i]);
+
+  function q(n) { return '"%TEMP%\\' + n + '"'; }
+  var giu = "", su = "";
+  for (i = 0; i < 4; i++) {
+    giu += ' -o nul "https://speed.cloudflare.com/__down?bytes=50000000&n=' + i + '"';
+    su += ' -o nul "https://speed.cloudflare.com/__up?n=' + i + '"';
+  }
+  var comune = 'curl.exe -s --parallel --max-time 10 -w "%%{http_code} %%{speed_';
+  var righe = [
+    "@echo off",
+    "fsutil file createnew " + q("st_dati.bin") + " 8000000 >nul",
+    "ping -n 5 1.1.1.1 >" + q("st_ping0.txt"),
+    'start "" /b ping -n 9 1.1.1.1 >' + q("st_ping1.txt"),
+    comune + 'download}\\n"' + giu + " >" + q("st_down.txt"),
+    "ping -n 4 127.0.0.1 >nul",
+    'start "" /b ping -n 9 1.1.1.1 >' + q("st_ping2.txt"),
+    comune + 'upload}\\n" -H "Expect:" --data-binary "@%TEMP%\\st_dati.bin"' + su + " >" + q("st_up.txt"),
+    "ping -n 4 127.0.0.1 >nul",
+    "echo x >" + q("st_ok.txt")
+  ];
+  var f = fso.CreateTextFile(tmp + "st.bat", true); f.Write(righe.join("\r\n") + "\r\n"); f.Close();
+
+  occupato(true);
+  log("root@" + idRouter + ":~# speedtest");
+  log("[..] circa 30-40 secondi: non scaricare altro");
+  sh.Run('cmd /c "' + tmp + 'st.bat"', 0, false);
+  var giri = 0;
+  var t = window.setInterval(function () {
+    giri++;
+    if (!fso.FileExists(tmp + "st_ok.txt") && giri < 450) return;
+    window.clearInterval(t);
+    occupato(false);
+    var d = banda(leggi("st_down.txt")), u = banda(leggi("st_up.txt"));
+    var p0 = mediaPing(leggi("st_ping0.txt")), p1 = mediaPing(leggi("st_ping1.txt")), p2 = mediaPing(leggi("st_ping2.txt"));
+    if (fso.FileExists(tmp + "st_dati.bin")) fso.DeleteFile(tmp + "st_dati.bin");
+    if (!d || !u) { log("[ERR] test non riuscito (rete o server non raggiungibile)"); return; }
+    log("[OK] down " + d + " Mbps | up " + u + " Mbps");
+    log("[OK] ping ms: riposo " + p0 + " | in download " + p1 + " | in upload " + p2);
+    if (shaping === false) {
+      el("iDown").value = Math.round(d * 0.9);
+      el("iUp").value = Math.round(u * 0.9);
+      log("[!!] campi compilati al 90%: premi APPLICA per salvarli");
+    } else log("[!!] per calcolare i limiti rifai il test con SQM spento");
+  }, 200);
+}
+
+function azione(tipo, imp) {
+  var ssh = trovaSsh("ssh.exe");
+  if (!ssh) { mostra("#475569", "SSH mancante"); log("[ERR] Installa il Client OpenSSH di Windows"); return; }
+  var fIn = tmp + "sqm_in.sh", fOut = tmp + "sqm_out.txt", fOk = tmp + "sqm_ok.txt";
+  if (fso.FileExists(fOk)) fso.DeleteFile(fOk);
+  var f = fso.CreateTextFile(fIn, true); f.Write(scriptRemoto(tipo, imp)); f.Close();
+  occupato(true);
+  var nomi = { on: "sqm --enable", off: "sqm --disable", stato: "sqm --status", set: "sqm --config" };
+  log("root@" + idRouter + ":~# " + nomi[tipo]);
+  log("[..] connessione SSH a " + R.nome + " (" + R.ip + ")");
+  mostra("#d98006", "Attendi...");
+  var c = '"' + ssh + '" -i "' + key + '" -o HostKeyAlias=' + idRouter + ' -o BatchMode=yes -o ConnectTimeout=5 ' + HOST +
+          ' sh < "' + fIn + '" > "' + fOut + '" 2>&1 & echo x > "' + fOk + '"';
+  sh.Run('cmd /s /c "' + c + '"', 0, false);
+  var giri = 0;
+  var t = window.setInterval(function () {
+    giri++;
+    if (!fso.FileExists(fOk) && giri < 100) return;
+    window.clearInterval(t);
+    occupato(false);
+    var out = "";
+    if (fso.FileExists(fOut) && fso.GetFile(fOut).Size > 0) {
+      var r = fso.OpenTextFile(fOut, 1); out = r.ReadAll(); r.Close();
+    }
+    var m = out.match(/R=([01]);(\d*);(\d*);([^;\s]*);([^;\s]*);?([01]?);?([01]?)/);
+    if (!m) {
+      mostra("#475569", "Errore");
+      log("[ERR] " + (out || "nessuna risposta dal router"));
+      if (out.indexOf("Permission denied") >= 0 || out.indexOf("Host key verification failed") >= 0) log("[!!] premi Configura accesso");
+      return;
+    }
+    var info = "Down " + Math.round(m[2] / 1000) + " / Up " + Math.round(m[3] / 1000) + " Mbps - " + m[4];
+    el("iDown").value = Math.round(m[2] / 1000);
+    el("iUp").value = Math.round(m[3] / 1000);
+    if (m[4] == "cake" || m[4] == "fq_codel") el("iCoda").value = m[4];
+    el("iAuto").checked = m[7] == "1";
+    var avvisi = out.split("\n");
+    for (var a = 0; a < avvisi.length; a++) if (avvisi[a].indexOf("Autorate:") == 0) log("[!!] " + avvisi[a]);
+    log("[OK] link stabilito - interfaccia " + (m[5] || "?"));
+    log("[OK] down " + Math.round(m[2] / 1000) + " Mbps | up " + Math.round(m[3] / 1000) + " Mbps | " + m[4]);
+    shaping = m[1] == "1";
+    if (m[6] == "1") log("[!!] Cake Autorate in funzione: la banda varia da sola");
+    log(m[1] == "1" ? "[ON]  shaping attivo" : "[OFF] shaping spento");
+    if (m[1] == "1") mostra("#39ff14", "SCUDO ATTIVO", info);
+    else mostra("#ff0a78", "SCUDO SPENTO", info);
+  }, 200);
+}
+
+function chiave() {
+  var ssh = trovaSsh("ssh.exe"), gen = trovaSsh("ssh-keygen.exe");
+  if (!ssh || !gen) { log("[ERR] Installa il Client OpenSSH di Windows"); return; }
+  log("[..] configurazione chiave SSH (vedi finestra nera)");
+  var f = fso.CreateTextFile(tmp + "sqm_key.bat", true);
+  f.WriteLine('@echo off');
+  f.WriteLine('set "K=' + key + '"');
+  f.WriteLine('if not exist "%USERPROFILE%\\.ssh" mkdir "%USERPROFILE%\\.ssh"');
+  f.WriteLine('if not exist "%K%" "' + gen + '" -q -t ed25519 -N "" -f "%K%"');
+  f.WriteLine('echo Inserisci la password del pannello di ' + R.nome + '.');
+  f.WriteLine('type "%K%.pub" | "' + ssh + '" -o HostKeyAlias=' + idRouter + ' ' + HOST + ' "tr -d \'\\r\' >> /etc/dropbear/authorized_keys" && echo FATTO');
+  f.WriteLine('pause');
+  f.Close();
+  sh.Run('"' + tmp + 'sqm_key.bat"', 1, true);
+  azione("stato");
+}
+
+// la finestra si ridimensiona dai bordi e il contenuto si adatta
+var fMisura = sh.ExpandEnvironmentStrings("%APPDATA%") + "\\antilag_finestra4.txt";
+
+function adatta() {
+  var cw = document.documentElement.clientWidth, ch = document.documentElement.clientHeight;
+  if (!cw || !ch) return;
+  var k = Math.min(cw / 400, ch / 800);
+  var t = el("tutto");
+  t.style.msTransform = t.style.transform = "scale(" + k + ")";
+  t.style.left = Math.max(0, Math.round((cw - 400 * k) / 2)) + "px";
+  el("log").style.height = (120 + Math.max(0, Math.floor(ch / k) - 800)) + "px";
+}
+
+function misuraIniziale() {
+  var h = Math.round(screen.availHeight * 0.65), w = Math.round(h * 400 / 800);
+  if (fso.FileExists(fMisura)) {
+    var f = fso.OpenTextFile(fMisura, 1);
+    if (!f.AtEndOfStream) {
+      var v = f.ReadAll().split(";");
+      w = parseInt(v[0], 10) || w; h = parseInt(v[1], 10) || h;
+    }
+    f.Close();
+  }
+  w = Math.min(w, screen.availWidth); h = Math.min(h, screen.availHeight);
+  window.resizeTo(w, h);
+  // la misura salvata e quella interna: compensa lo spessore dei bordi
+  var cw = document.documentElement.clientWidth, ch = document.documentElement.clientHeight;
+  if (cw && ch) window.resizeBy(w - cw, h - ch);
+  adatta();
+}
+
+window.onresize = adatta;
+window.onbeforeunload = function () {
+  var cw = document.documentElement.clientWidth, ch = document.documentElement.clientHeight;
+  if (cw > 200 && ch > 200) { var f = fso.CreateTextFile(fMisura, true); f.Write(cw + ";" + ch); f.Close(); }
+};
+
+window.onload = function () {
+  misuraIniziale();
+  var id = "mt3000";
+  if (fso.FileExists(fScelta)) { var f = fso.OpenTextFile(fScelta, 1); if (!f.AtEndOfStream) id = f.ReadAll(); f.Close(); }
+  imposta(ROUTER[id] ? id : "mt3000");
+  azione("stato");
+};
+</script>
+</body>
+</html>
